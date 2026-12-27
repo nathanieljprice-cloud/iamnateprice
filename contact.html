@@ -33,18 +33,22 @@
       </p>
 
       <div class="contact-layout">
-        <form id="contact-form" class="contact-form" action="https://formsubmit.co/ajax/nathaniel.j.price@gmail.com" method="POST" novalidate>
+        <form id="contact-form" class="contact-form" method="POST" novalidate>
           <div class="field">
             <label for="name">Name</label>
-            <input id="name" name="name" type="text" required autocomplete="name" placeholder="Your name" />
+            <input id="name" name="name" type="text" required autocomplete="name" maxlength="100" placeholder="Your name" />
           </div>
           <div class="field">
             <label for="email">Email</label>
-            <input id="email" name="email" type="email" required autocomplete="email" placeholder="you@company.com" />
+            <input id="email" name="email" type="email" required autocomplete="email" maxlength="254" placeholder="you@company.com" />
           </div>
           <div class="field">
             <label for="message">Message</label>
-            <textarea id="message" name="message" required placeholder="What should we talk about?"></textarea>
+            <textarea id="message" name="message" required maxlength="5000" placeholder="What should we talk about?"></textarea>
+          </div>
+          <div class="hp-field" aria-hidden="true">
+            <label for="website">Website</label>
+            <input id="website" name="website" type="text" tabindex="-1" autocomplete="off" />
           </div>
           <button type="submit" class="submit-btn">Send</button>
           <p class="form-status" id="form-status" role="status" aria-live="polite"></p>
@@ -80,6 +84,14 @@
   </footer>
 
   <script>
+    function contactEndpoint() {
+      const host = location.hostname;
+      if (host.endsWith('.vercel.app') || host === 'localhost' || host === '127.0.0.1') {
+        return '/api/contact';
+      }
+      return 'https://iamnateprice-hq.vercel.app/api/contact';
+    }
+
     document.getElementById('contact-form').addEventListener('submit', async (e) => {
       e.preventDefault();
       const form = e.target;
@@ -87,23 +99,34 @@
       const status = document.getElementById('form-status');
       const original = btn.textContent;
 
+      const payload = {
+        name: form.name.value.trim(),
+        email: form.email.value.trim(),
+        message: form.message.value.trim(),
+        website: form.website.value
+      };
+
       btn.disabled = true;
       btn.classList.remove('is-success', 'is-error');
       btn.textContent = 'Sending…';
       status.textContent = '';
       status.className = 'form-status';
 
-      const payload = {
-        name: form.name.value.trim(),
-        email: form.email.value.trim(),
-        message: form.message.value.trim(),
-        _subject: 'iamnateprice.com contact',
-        _template: 'table',
-        _replyto: form.email.value.trim()
-      };
+      if (!payload.name || !payload.email || !payload.message) {
+        btn.textContent = 'Something went wrong';
+        btn.classList.add('is-error');
+        status.textContent = 'Name, email, and message are required.';
+        status.classList.add('err');
+        btn.disabled = false;
+        setTimeout(() => {
+          btn.textContent = original;
+          btn.classList.remove('is-error');
+        }, 3500);
+        return;
+      }
 
       try {
-        const res = await fetch('https://formsubmit.co/ajax/nathaniel.j.price@gmail.com', {
+        const res = await fetch(contactEndpoint(), {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
@@ -112,7 +135,9 @@
           body: JSON.stringify(payload)
         });
         const data = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(data.message || ('HTTP ' + res.status));
+        if (!res.ok || data.ok === false) {
+          throw new Error(data.error || ('HTTP ' + res.status));
+        }
 
         btn.textContent = 'Got it. Talk soon';
         btn.classList.add('is-success');
