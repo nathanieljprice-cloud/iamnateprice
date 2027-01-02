@@ -335,6 +335,12 @@ h1 {
 .venture.warm .link:hover { border-color: var(--amber); color: #f0c57a; }
 .venture.cool .link:hover { border-color: var(--blue); color: #9fdcff; }
 
+.venture-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.85rem 1.35rem;
+}
+
 /* - Contact - */
 .contact-layout {
   display: grid;
